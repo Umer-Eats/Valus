@@ -47,25 +47,43 @@ const fmtTime = (w) => {
 };
 const localDate = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}T${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-const locate = () =>
-  new Promise((resolve, reject) => {
-    if (!navigator.geolocation)
-      return reject(new Error('This browser does not support location. Try another browser.'));
-    navigator.geolocation.getCurrentPosition(
-      resolve,
-      (e) =>
-        reject(
-          new Error(
-            e.code === 1
-              ? 'Allow browser location access to check in.'
-              : e.code === 3
-                ? 'Location timed out. Move near a window and try again.'
-                : 'Your location is unavailable. Enable precise location and try again.',
-          ),
-        ),
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 },
+const position = (options) =>
+  new Promise((resolve, reject) =>
+    navigator.geolocation.getCurrentPosition(resolve, reject, options),
+  );
+// Approximate location is enough. Chromebooks and laptops have no GPS, so ask for a
+// quick Wi-Fi/network fix first and only fall back to high accuracy (GPS) if that fails.
+async function locate() {
+  if (!window.isSecureContext)
+    throw new Error('Location only works on a secure (https) page. Reopen Valus with https.');
+  if (!navigator.geolocation)
+    throw new Error('This browser does not support location. Try Chrome, Edge, Safari, or Firefox.');
+  let first;
+  try {
+    first = await position({ enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 });
+  } catch (e) {
+    if (e.code === 1) throw new Error(locationDeniedMessage());
+  }
+  if (first && first.coords.accuracy <= 1500) return first;
+  try {
+    const precise = await position({ enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+    return !first || precise.coords.accuracy < first.coords.accuracy ? precise : first;
+  } catch (e) {
+    if (first) return first;
+    throw new Error(
+      e.code === 1
+        ? locationDeniedMessage()
+        : e.code === 3
+          ? 'Finding your location took too long. Make sure Wi-Fi is on, then try again.'
+          : 'Your location is unavailable. Turn on Wi-Fi and location services, then try again.',
     );
-  });
+  }
+}
+function locationDeniedMessage() {
+  return /CrOS/.test(navigator.userAgent)
+    ? 'Location is blocked. Click the icon at the left of the address bar and allow Location for this site. Also check Settings › Security and privacy › Location access is on.'
+    : 'Location is blocked. Allow location for this site in your browser’s address bar or settings, and make sure location services are on for your device.';
+}
 let leafletReady;
 function loadMap() {
   if (window.L) return Promise.resolve(window.L);
@@ -256,7 +274,7 @@ export function mountAttendance(root, { api, profile }) {
         `${w.title} ${w.locationName}`.toLowerCase().includes(query.toLowerCase()),
     );
     const w = selected();
-    return `<div class="va-layout"><section class="panel va-schedule"><div class="va-panel-title"><div><span class="micro">THE CHAPTER CALENDAR</span><h2>Event days <b>${events.length}</b></h2></div></div>${toolbar(true)}<div class="va-events">${visible.length ? visible.map((e) => `<button class="va-event ${w?.id === e.id ? 'is-selected' : ''}" data-att-action="select" data-id="${esc(e.id)}" aria-pressed="${w?.id === e.id}"><span class="va-date"><small>${new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: e.timezone }).format(new Date(e.opensAt))}</small><strong>${new Intl.DateTimeFormat(undefined, { day: 'numeric', timeZone: e.timezone }).format(new Date(e.opensAt))}</strong></span><span class="va-event-info"><span><strong>${esc(e.title)}</strong>${badge(e.checkedInAt && !e.cancelled ? 'Present' : eventStatus(e, now()))}</span><small>${svg('clock')}${esc(fmtTime(e))}</small><small>${svg('pin')}${esc(e.locationName)}</small>${teacher ? `<small class="va-accent">${e.present} / ${e.expected} checked in</small>` : ''}</span>${svg('arrow')}</button>`).join('') : `<div class="va-empty">${svg('calendar')}<h3>${events.length ? 'No matching events.' : 'A day worth showing up for.'}</h3><p>${events.length ? 'Try another search or filter.' : teacher ? 'Plan an event, choose a place, and welcome your chapter.' : 'Your teacher’s scheduled events will appear here.'}</p>${teacher && !events.length ? btn(svg('plus') + 'Plan an event', 'create') : ''}</div>`}</div></section><aside class="va-detail">${w ? detail(w) : `<section class="panel va-empty">${svg('pin')}<h2>A place to connect.</h2><p>Select an event to see its time, location, and attendance details.</p></section>`}<div class="va-callout">${svg('shield')}<div><strong>Right place. Right time.</strong><p>Check-in needs the event code and a precise browser location within 0.5 mile, during your teacher’s time window.</p></div></div></aside></div>`;
+    return `<div class="va-layout"><section class="panel va-schedule"><div class="va-panel-title"><div><span class="micro">THE CHAPTER CALENDAR</span><h2>Event days <b>${events.length}</b></h2></div></div>${toolbar(true)}<div class="va-events">${visible.length ? visible.map((e) => `<button class="va-event ${w?.id === e.id ? 'is-selected' : ''}" data-att-action="select" data-id="${esc(e.id)}" aria-pressed="${w?.id === e.id}"><span class="va-date"><small>${new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: e.timezone }).format(new Date(e.opensAt))}</small><strong>${new Intl.DateTimeFormat(undefined, { day: 'numeric', timeZone: e.timezone }).format(new Date(e.opensAt))}</strong></span><span class="va-event-info"><span><strong>${esc(e.title)}</strong>${badge(e.checkedInAt && !e.cancelled ? 'Present' : eventStatus(e, now()))}</span><small>${svg('clock')}${esc(fmtTime(e))}</small><small>${svg('pin')}${esc(e.locationName)}</small>${teacher ? `<small class="va-accent">${e.present} / ${e.expected} checked in</small>` : ''}</span>${svg('arrow')}</button>`).join('') : `<div class="va-empty">${svg('calendar')}<h3>${events.length ? 'No matching events.' : 'A day worth showing up for.'}</h3><p>${events.length ? 'Try another search or filter.' : teacher ? 'Plan an event, choose a place, and welcome your chapter.' : 'Your teacher’s scheduled events will appear here.'}</p>${teacher && !events.length ? btn(svg('plus') + 'Plan an event', 'create') : ''}</div>`}</div></section><aside class="va-detail">${w ? detail(w) : `<section class="panel va-empty">${svg('pin')}<h2>A place to connect.</h2><p>Select an event to see its time, location, and attendance details.</p></section>`}<div class="va-callout">${svg('shield')}<div><strong>Right place. Right time.</strong><p>Check-in needs the event code and your approximate location (about 0.5 mile), during your teacher’s time window.</p></div></div></aside></div>`;
   }
   function detail(w) {
     const status = eventStatus(w, now());
@@ -381,7 +399,7 @@ export function mountAttendance(root, { api, profile }) {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const dialog = openDialog(
       'A day to show up.',
-      `<form data-att-create><p>Every event gets its own code, time window, and location.</p><label class="field">Event name<input name="title" maxlength="100" placeholder="e.g. Chapter skills practice" required></label><div class="va-form-pair"><label class="field">Check-in opens<input type="datetime-local" name="opensAt" value="${localDate(new Date(Date.now() + 3600000))}" required></label><label class="field">Check-in closes<input type="datetime-local" name="closesAt" value="${localDate(new Date(Date.now() + 7200000))}" required></label></div><p class="va-help">Times use ${esc(zone)}. Check-in windows can last up to 24 hours.</p><div class="field">Event location<button type="button" class="va-location-picker">${svg('pin')}<span><strong>Choose a location</strong><small>Search an address or place a pin on the map</small></span>${svg('arrow')}</button></div><div class="va-callout">${svg('shield')}<p>Students need the code and a precise browser location within <strong>0.5 mile</strong> of your pin during the check-in window.</p></div><p class="va-help">The current chapter roster is saved for this event. Cancelled events do not affect attendance rates.</p><p class="va-form-error" role="alert" hidden></p><div class="va-dialog-actions"><button type="button" class="button secondary" data-att-dismiss>Cancel</button><button class="button" type="submit">${svg('plus')}Create event</button></div></form>`,
+      `<form data-att-create><p>Every event gets its own code, time window, and location.</p><label class="field">Event name<input name="title" maxlength="100" placeholder="e.g. Chapter skills practice" required></label><div class="va-form-pair"><label class="field">Check-in opens<input type="datetime-local" name="opensAt" value="${localDate(new Date(Date.now() + 3600000))}" required></label><label class="field">Check-in closes<input type="datetime-local" name="closesAt" value="${localDate(new Date(Date.now() + 7200000))}" required></label></div><p class="va-help">Times use ${esc(zone)}. Check-in windows can last up to 24 hours.</p><div class="field">Event location<button type="button" class="va-location-picker">${svg('pin')}<span><strong>Choose a location</strong><small>Search an address or place a pin on the map</small></span>${svg('arrow')}</button></div><div class="va-callout">${svg('shield')}<p>Students need the code and their approximate browser location within <strong>0.5 mile</strong> of your pin during the check-in window.</p></div><p class="va-help">The current chapter roster is saved for this event. Cancelled events do not affect attendance rates.</p><p class="va-form-error" role="alert" hidden></p><div class="va-dialog-actions"><button type="button" class="button secondary" data-att-dismiss>Cancel</button><button class="button" type="submit">${svg('plus')}Create event</button></div></form>`,
     );
     dialog.querySelector('[data-att-dismiss]').onclick = () => dialog.close();
     const picker = dialog.querySelector('.va-location-picker');
@@ -604,6 +622,7 @@ export function mountAttendance(root, { api, profile }) {
         longitude: p.coords.longitude,
         accuracy: p.coords.accuracy,
         timestamp: p.timestamp,
+        clientTime: Date.now(),
       });
       await refresh();
       notice = result.alreadyRecorded

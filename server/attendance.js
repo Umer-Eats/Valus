@@ -1,7 +1,11 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { AppError } from './http.js';
 
-import { ATTENDANCE_RADIUS_METERS, distanceMeters } from '../dist/attendance-model.js';
+import {
+  ATTENDANCE_MAX_ACCURACY_METERS,
+  distanceMeters,
+  withinAttendanceRange,
+} from '../dist/attendance-model.js';
 
 export const ATTENDANCE_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS attendance_events (
@@ -235,23 +239,31 @@ export async function checkIn(db, profile, body) {
     typeof body.accuracy !== 'number' ||
     !Number.isFinite(body.accuracy) ||
     body.accuracy < 0 ||
-    body.accuracy > 200
+    body.accuracy > ATTENDANCE_MAX_ACCURACY_METERS
   )
     throw new AppError(
       400,
-      'Your location is too approximate. Enable precise location and try again.',
+      'Your device could not find your location closely enough. Turn on Wi-Fi and location services, then try again.',
     );
+  // Measure the reading's age on the device's own clock when it is sent, so a
+  // Chromebook or phone whose clock drifts from the server is not rejected.
+  const reference =
+    typeof body.clientTime === 'number' && Number.isFinite(body.clientTime)
+      ? body.clientTime
+      : Date.now();
+  const age = reference - body.timestamp;
   if (
     typeof body.timestamp !== 'number' ||
     !Number.isFinite(body.timestamp) ||
-    Math.abs(Date.now() - body.timestamp) > 60000
+    age > 300000 ||
+    age < -60000
   )
     throw new AppError(400, 'Your location has expired. Please try checking in again.');
   const distance = distanceMeters(lat, lon, Number(w.latitude), Number(w.longitude));
-  if (distance + body.accuracy > ATTENDANCE_RADIUS_METERS)
+  if (!withinAttendanceRange(distance, body.accuracy))
     throw new AppError(
       403,
-      'We could not confirm you are within 0.5 mile of the event. Move closer or enable precise location and try again.',
+      'We could not confirm you are within 0.5 mile of the event. Move closer, turn on Wi-Fi and location services, and try again.',
     );
   // Recheck time, code, cancellation and membership in the same atomic statement as the insert.
   const now = new Date().toISOString();

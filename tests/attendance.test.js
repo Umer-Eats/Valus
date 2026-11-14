@@ -4,7 +4,11 @@ import http from 'node:http';
 import { createApp } from '../server/app.js';
 import { createDb, ensureSchema } from '../server/db.js';
 import { loadCommunities } from '../server/communities.js';
-import { ATTENDANCE_RADIUS_METERS, distanceMeters } from '../dist/attendance-model.js';
+import {
+  ATTENDANCE_RADIUS_METERS,
+  distanceMeters,
+  withinAttendanceRange,
+} from '../dist/attendance-model.js';
 
 const communities = loadCommunities([
   {
@@ -114,14 +118,16 @@ test('each event has a distinct code; student responses never expose codes or ot
   await call('DELETE', `/attendance/${a.id}`);
   await call('DELETE', `/attendance/${b.id}`);
 });
-test('check-in validates the code and half-mile boundary including accuracy and freshness', async () => {
+test('check-in validates the code and half-mile boundary with capped accuracy allowance and freshness', async () => {
   const w = await create();
   for (const [body, status] of [
     [{ code: 'WRONG123' }, 400],
     [{ latitude: 27 }, 403],
-    [{ latitude: 26.007, accuracy: 100 }, 403],
-    [{ accuracy: 500 }, 400],
-    [{ timestamp: Date.now() - 120000 }, 400],
+    [{ latitude: 26.02, accuracy: 100 }, 403],
+    [{ latitude: 26.1, accuracy: 9000 }, 403],
+    [{ accuracy: 20000 }, 400],
+    [{ timestamp: Date.now() - 600000 }, 400],
+    [{ timestamp: Date.now() - 900000, clientTime: Date.now() - 300000 }, 400],
     [{ longitude: '-80' }, 400],
   ])
     assert.equal(
@@ -141,6 +147,24 @@ test('check-in validates the code and half-mile boundary including accuracy and 
   assert.equal(records.rows[0].latitude, undefined);
   assert.equal(records.rows[0].longitude, undefined);
   assert.ok(distanceMeters(26, -80, 26.007, -80) < ATTENDANCE_RADIUS_METERS);
+  await call('DELETE', `/attendance/${w.id}`);
+});
+test('approximate Chromebook-style locations and drifting device clocks can check in', async () => {
+  // Wi-Fi/IP reading ~1.1 km off the pin with 1.5 km uncertainty, on a device clock
+  // ten minutes behind the server; the reading itself is 30 seconds old.
+  const w = await create();
+  const skewed = Date.now() - 600000;
+  const result = await call('POST', '/attendance/check-in', 'student', {
+    ...position(w),
+    latitude: 26.01,
+    accuracy: 1500,
+    timestamp: skewed - 30000,
+    clientTime: skewed,
+  });
+  assert.equal(result.status, 200);
+  assert.equal(result.data.alreadyRecorded, false);
+  assert.ok(withinAttendanceRange(distanceMeters(26, -80, 26.01, -80), 1500));
+  assert.ok(!withinAttendanceRange(distanceMeters(26, -80, 26.1, -80), 9000));
   await call('DELETE', `/attendance/${w.id}`);
 });
 test('server time windows, cancellation and code rotation govern check-in', async () => {
