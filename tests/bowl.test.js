@@ -19,14 +19,24 @@ test('game includes all 300 practice questions alongside the original 65 with co
   assert.equal(imported.length,50);
   imported.forEach(q=>{
    const original=practice.questions[q.sourceQuestion];
-   assert.ok(q.prompt.startsWith(original.prompt));
-   original.options.forEach(option=>assert.ok(q.prompt.includes(option)));
+   if(q.prompt===original.prompt)assert.doesNotMatch(q.prompt,/Choices:/);
+   else assert.match(original.prompt,/Which statement/);
+   assert.equal(q.answers.includes('ABCD'[original.answer]),false);
    assert.equal(isCorrect(q,original.options[original.answer]),true);
-   assert.equal(isCorrect(q,'ABCD'[original.answer]),true);
+   assert.equal(isCorrect(q,'ABCD'[original.answer]),false);
    original.options.forEach((option,j)=>{if(j!==original.answer){assert.equal(isCorrect(q,option),false);assert.equal(isCorrect(q,'ABCD'[j]),false);}});
   });
  }
  assert.equal(createGame('ABC234',host,1).deck.length,365);
+});
+
+test('spoken or typed answers match the correct choice exactly or closely without letters',async()=>{
+ const {isCorrect}=await import('../server/bowl-questions.js');
+ const q=text=>BOWL_QUESTIONS.find(x=>x.prompt.includes(text));
+ const accept=[['comfort care','hospise'],['walls of blood vessels','smooth'],['oxygen-rich blood','the left atrium'],['2 teaspoons','ten milliliters'],['one gram of fat','nine'],['antibiotic resistance','bacteria evolve to survive drugs'],['penicillin in 1928','Fleming'],['all microorganisms','sterlization'],['basic functional unit of the kidney','nephrons'],['any single link','it stops the spread']];
+ const reject=[['walls of blood vessels','muscle'],['walls of blood vessels','smooth or skeletal muscle'],['oxygen-rich blood','atrium'],['oxygen-rich blood','left ventricle'],['2 teaspoons','15'],['65 and older','medicaid'],['primary amendment','main motion first'],['slow heart rate','tachycardia'],['comfort care','B'],['comfort care','']];
+ accept.forEach(([text,answer])=>assert.equal(isCorrect(q(text),answer),true,answer));
+ reject.forEach(([text,answer])=>assert.equal(isCorrect(q(text),answer),false,answer));
 });
 
 test('game tool belongs only to HOSA Bowl',()=>{
@@ -88,6 +98,10 @@ test('robot miss permits the human rebound and hides answer keys and random outc
  actGame(g,host,'buzz',{question:0,seat:0},g.questionAt+100);
  actGame(g,host,'answer',{question:0,answer:'wrong'},g.questionAt+200);
  assert.equal(g.stage,'result');assert.deepEqual(g.score,[0,0]);
+ // The moderator never reveals the correct answer after both teams miss.
+ const after=publicGame(g,host,g.questionAt+300);
+ assert.equal(after.feedback,'Both teams missed. No point.');
+ assert.equal(after.log[0].message,'Both teams missed. No point.');
 });
 test('flash opens all seats, end is enforced and tie ends after five items',()=>{
  const g=start();g.stage='result';g.deadline=g.started+480000;

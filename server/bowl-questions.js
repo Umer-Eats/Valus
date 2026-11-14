@@ -147,9 +147,11 @@ function matchesAnswer(response,answer,distractors) {
  const numbers=target.filter(isNumber),said=response.filter(isNumber);
  if(numbers.length&&(numbers.some(n=>!said.includes(n))||said.some(n=>!numbers.includes(n))))return false;
  const other=distractors.map(tokens);
- const key=target.filter(w=>!other.some(d=>d.some(x=>sameWord(x,w))));
+ // Key words appear only in the correct choice ("smooth" muscle, "10" mL, "Fleming").
+ const key=target.filter(w=>(isNumber(w)||w.length>=3)&&!other.some(d=>d.some(x=>sameWord(x,w))));
  const {score,used}=coverage(response,target);
- const keyScore=key.join('').length>=3?coverage(response,key).score:0;
+ const keyHit=coverage(response,key).score;
+ const keyScore=keyHit===1||(target.length<=2&&keyHit>0)?1:0;
  const close=similarity(response,target)>=.85;
  if(!close&&score*target.length<required(target.length)-1e-9&&keyScore<1)return false;
  // Reject answers padded with unrelated words, e.g. listing every organ.

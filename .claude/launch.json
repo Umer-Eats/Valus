@@ -21,6 +21,12 @@
       "env": {
         "PORT": "4174"
       }
+    },
+    {
+      "name": "bowl-preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["work/bowl-preview.mjs"],
+      "port": 4175
     }
   ]
 }

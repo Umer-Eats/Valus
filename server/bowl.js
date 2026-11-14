@@ -33,8 +33,10 @@ function scheduleRobot(g,at) {
  const seats=phase(g)==='Normal round'?[g.questionIndex%4]:[0,1,2,3];
  g.robot=seats.map(seat=>{const attempt=robotAttempt(g.level);return {...attempt,at:at+attempt.delay,seat};})
   .sort((a,b)=>a.at-b.at)[0];
- const wrong=BOWL_QUESTIONS.filter(q=>q.id!==question(g).id&&!isCorrect(question(g),q.answers[0]));
- g.robot.answer=g.robot.correct?question(g).answers[0]:wrong[randomInt(wrong.length)].answers[0];
+ const q=question(g);
+ // A wrong robot answer is one of the question's own wrong choices when it has them.
+ const wrong=q.distractors?.length?q.distractors:BOWL_QUESTIONS.filter(o=>o.id!==q.id&&!isCorrect(q,o.answers[0])).map(o=>o.answers[0]);
+ g.robot.answer=g.robot.correct?q.answers[0]:wrong[randomInt(wrong.length)];
 }
 function nextQuestion(g,at) {
  if(g.questionIndex>=0 && (at>=g.started+600_000||g.questionIndex>=49) && !g.tie) {
@@ -51,7 +53,9 @@ function nextQuestion(g,at) {
  scheduleRobot(g,g.readUntil);
 }
 function finishQuestion(g,at,message) {
- g.stage='result';g.feedback=message;g.deadline=at+2200;
+ // HOSA Bowl rules never have the moderator reveal the correct answer, so feedback states only the scoring.
+ // The rules set no pause between items; this short beat only lets players read the scoring result.
+ g.stage='result';g.feedback=message;g.deadline=at+2000;
  g.log.unshift({number:g.questionIndex+1,message,score:[...g.score]});g.log=g.log.slice(0,8);
 }
 function result(g,team,correct,at) {
