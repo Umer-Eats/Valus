@@ -24,6 +24,8 @@ const svg = (name) =>
     shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 11 3 3 5-5"/>',
     download: '<path d="M12 3v12m-4-4 4 4 4-4M5 16v5h14v-5"/>',
     copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V3H3v13h5"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13 7 4 4"/>',
+    note: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
   }[name] || '') +
   '</svg>';
 const btn = (label, action, secondary = false, extra = '') =>
@@ -278,10 +280,10 @@ export function mountAttendance(root, { api, profile }) {
   }
   function detail(w) {
     const status = eventStatus(w, now());
-    return `<section class="panel va-detail-panel"><div class="va-detail-head"><div><span class="micro">${teacher ? 'EVENT CONTROL' : 'YOUR CHECK-IN'}</span>${badge(status)}</div><h2>${esc(w.title)}</h2><p>${esc(fmtDate(w))}</p></div><div class="va-detail-body"><div class="va-detail-line">${svg('clock')}<div><strong>${esc(fmtTime(w))}</strong><small>${esc(w.timezone)}</small></div></div><div class="va-detail-line">${svg('pin')}<div><strong>${esc(w.locationName)}</strong><a href="https://www.openstreetmap.org/?mlat=${w.latitude}&mlon=${w.longitude}#map=16/${w.latitude}/${w.longitude}" target="_blank" rel="noreferrer">View location ↗</a></div></div>
+    return `<section class="panel va-detail-panel"><div class="va-detail-head"><div><span class="micro">${teacher ? 'EVENT CONTROL' : 'YOUR CHECK-IN'}</span>${badge(status)}</div><h2>${esc(w.title)}</h2><p>${esc(fmtDate(w))}</p></div><div class="va-detail-body"><div class="va-detail-line">${svg('clock')}<div><strong>${esc(fmtTime(w))}</strong><small>${esc(w.timezone)}</small></div></div><div class="va-detail-line">${svg('pin')}<div><strong>${esc(w.locationName)}</strong><a href="https://www.openstreetmap.org/?mlat=${w.latitude}&mlon=${w.longitude}#map=16/${w.latitude}/${w.longitude}" target="_blank" rel="noreferrer">View location ↗</a></div></div>${w.details ? `<div class="va-detail-line">${svg('note')}<div><p class="va-details">${esc(w.details)}</p></div></div>` : ''}
     ${
       teacher
-        ? `<div class="va-code"><span class="micro">ATTENDANCE CODE</span><strong>${esc(w.code)}</strong><button class="text-button" data-att-action="copy">${svg('copy')}Copy code</button></div><div class="va-progress-label"><span>Students checked in</span><strong>${w.present} / ${w.expected}</strong></div><progress max="${Math.max(1, w.expected)}" value="${w.present}" aria-label="Event attendance"></progress><div class="va-controls">${['Open', 'Upcoming'].includes(status) ? `${btn(svg('refresh') + 'New code', 'rotate', true)}<button class="text-button" data-att-action="cancel">Cancel event</button>` : ''}<button class="va-delete text-button" data-att-action="delete">${svg('trash')}Delete event</button></div>`
+        ? `<div class="va-code"><span class="micro">ATTENDANCE CODE</span><strong>${esc(w.code)}</strong><button class="text-button" data-att-action="copy">${svg('copy')}Copy code</button></div><div class="va-progress-label"><span>Students checked in</span><strong>${w.present} / ${w.expected}</strong></div><progress max="${Math.max(1, w.expected)}" value="${w.present}" aria-label="Event attendance"></progress>${['Open', 'Closed'].includes(status) ? btn(svg('users') + 'Take attendance manually', 'roster', true, 'data-att-wide') : ''}<div class="va-controls">${!w.cancelled ? btn(svg('edit') + 'Edit event', 'edit', true) : ''}${['Open', 'Upcoming'].includes(status) ? `${btn(svg('refresh') + 'New code', 'rotate', true)}<button class="text-button" data-att-action="cancel">Cancel event</button>` : ''}<button class="va-delete text-button" data-att-action="delete">${svg('trash')}Delete event</button></div>`
         : w.checkedInAt && !w.cancelled
           ? `<div class="va-checked">${svg('check')}<h3>You showed up.</h3><p>Attendance recorded at ${new Date(w.checkedInAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: w.timezone })}.</p></div>`
           : status === 'Open'
@@ -306,7 +308,7 @@ export function mountAttendance(root, { api, profile }) {
                 : eventStatus(w, now()) === 'Closed'
                   ? 'Absent'
                   : 'Pending';
-        return `<tr><td><span class="va-person"><i class="${m.online ? 'is-online' : ''}">${esc(m.name.slice(0, 1))}</i><span><strong>${esc(m.name)}</strong><small>${m.online ? 'Online now' : 'Offline'}</small></span></span></td><td>${m.attended} <span class="subtle">/ ${m.expected} events</span></td><td><span class="va-rate"><progress max="100" value="${m.rate ?? 0}" aria-label="${esc(m.name)} attendance rate"></progress><strong>${m.rate === null ? '—' : m.rate + '%'}</strong></span></td><td>${badge(state)}${r ? `<small class="va-record-time">${new Date(r.checkedInAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: w.timezone })}</small>` : ''}</td></tr>`;
+        return `<tr><td><span class="va-person"><i class="${m.online ? 'is-online' : ''}">${esc(m.name.slice(0, 1))}</i><span><strong>${esc(m.name)}</strong><small>${m.online ? 'Online now' : 'Offline'}</small></span></span></td><td>${m.attended} <span class="subtle">/ ${m.expected} events</span></td><td><span class="va-rate"><progress max="100" value="${m.rate ?? 0}" aria-label="${esc(m.name)} attendance rate"></progress><strong>${m.rate === null ? '—' : m.rate + '%'}</strong></span></td><td>${badge(state)}${r ? `<small class="va-record-time">${new Date(r.checkedInAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: w.timezone })}${r.manual ? ' · marked by teacher' : ''}</small>` : ''}</td></tr>`;
       })
       .join(
         '',
@@ -357,8 +359,69 @@ export function mountAttendance(root, { api, profile }) {
       await mutate(action);
     };
   }
+  // Manual attendance for when a student's location check-in fails.
+  function rosterDialog(event) {
+    let search = '',
+      saving = '';
+    const dialog = openDialog(
+      'Take attendance manually.',
+      `<p>Use this when a student is at <strong>${esc(event.title)}</strong> but location check-in did not work. Students added here count as present.</p><label class="va-search va-roster-search">${svg('search')}<input data-roster-search aria-label="Search students" placeholder="Search your students…"></label><p class="va-form-error" role="alert" hidden></p><ul class="va-roster" aria-label="Students"></ul><div class="va-dialog-actions"><small data-roster-count></small><button type="button" class="button" data-att-dismiss>Done</button></div>`,
+    );
+    const list = dialog.querySelector('.va-roster'),
+      errorEl = dialog.querySelector('.va-form-error');
+    dialog.querySelector('[data-att-dismiss]').onclick = () => dialog.close();
+    function render() {
+      const w = data.events.find((e) => e.id === event.id) ?? event;
+      const students = data.members.filter((m) => m.role === 'student');
+      const visible = students.filter((m) => m.name.toLowerCase().includes(search.toLowerCase()));
+      dialog.querySelector('[data-roster-count]').textContent =
+        `${w.present} of ${w.expected} present`;
+      list.innerHTML = visible.length
+        ? visible
+            .map((m) => {
+              const r = data.records.find((r) => r.eventId === w.id && r.studentId === m.id);
+              const how = r
+                ? r.manual
+                  ? 'Marked present by a teacher'
+                  : 'Checked in with location'
+                : w.audienceIds?.includes(m.id)
+                  ? 'Not checked in'
+                  : 'Joined after this event was made';
+              const busyRow = saving === m.id;
+              return `<li><span class="va-person"><i>${esc(m.name.slice(0, 1))}</i><span><strong>${esc(m.name)}</strong><small>${esc(how)}</small></span></span><button type="button" class="button ${r ? 'secondary' : ''}" data-mark="${esc(m.id)}" data-present="${r ? 'false' : 'true'}" aria-label="${esc((r ? 'Mark absent: ' : 'Mark present: ') + m.name)}" ${saving ? 'disabled' : ''}>${busyRow ? 'Saving…' : r ? 'Mark absent' : svg('check') + 'Mark present'}</button></li>`;
+            })
+            .join('')
+        : `<li class="va-empty"><p>${students.length ? 'No matching students.' : 'No students have joined your chapter yet.'}</p></li>`;
+    }
+    dialog.querySelector('[data-roster-search]').oninput = (e) => {
+      search = e.target.value;
+      render();
+    };
+    list.onclick = async (e) => {
+      const b = e.target.closest('[data-mark]');
+      if (!b || saving) return;
+      saving = b.dataset.mark;
+      errorEl.hidden = true;
+      render();
+      try {
+        await api(
+          'PUT',
+          `/attendance/${encodeURIComponent(event.id)}/records/${encodeURIComponent(saving)}`,
+          { present: b.dataset.present === 'true' },
+        );
+        await refresh();
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.hidden = false;
+      } finally {
+        saving = '';
+        if (dialog.isConnected) render();
+      }
+    };
+    render();
+  }
   function exportCsv() {
-    const rows = [['Student', 'Event', 'Date', 'Status', 'Checked in at']];
+    const rows = [['Student', 'Event', 'Date', 'Status', 'Checked in at', 'Recorded by']];
     for (const w of data.events)
       for (const m of data.members.filter((m) => m.role === 'student')) {
         if (!w.audienceIds?.includes(m.id)) continue;
@@ -375,6 +438,7 @@ export function mountAttendance(root, { api, profile }) {
                 ? 'Absent'
                 : 'Pending',
           r?.checkedInAt ?? '',
+          r ? (r.manual ? 'Teacher' : 'Location check-in') : '',
         ]);
       }
     const safe = (v) =>
@@ -394,12 +458,20 @@ export function mountAttendance(root, { api, profile }) {
     a.click();
     URL.revokeObjectURL(url);
   }
-  function createForm() {
-    let location = null;
+  // Creates a new event, or edits one when `existing` is given.
+  function eventForm(existing = null) {
+    let location = existing
+      ? { name: existing.locationName, latitude: existing.latitude, longitude: existing.longitude }
+      : null;
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const opens = existing ? new Date(existing.opensAt) : new Date(Date.now() + 3600000),
+      closes = existing ? new Date(existing.closesAt) : new Date(Date.now() + 7200000);
+    const where = location
+      ? `<strong>${esc(location.name)}</strong><small>${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}</small>`
+      : '<strong>Choose a location</strong><small>Search an address or place a pin on the map</small>';
     const dialog = openDialog(
-      'A day to show up.',
-      `<form data-att-create><p>Every event gets its own code, time window, and location.</p><label class="field">Event name<input name="title" maxlength="100" placeholder="e.g. Chapter skills practice" required></label><div class="va-form-pair"><label class="field">Check-in opens<input type="datetime-local" name="opensAt" value="${localDate(new Date(Date.now() + 3600000))}" required></label><label class="field">Check-in closes<input type="datetime-local" name="closesAt" value="${localDate(new Date(Date.now() + 7200000))}" required></label></div><p class="va-help">Times use ${esc(zone)}. Check-in windows can last up to 24 hours.</p><div class="field">Event location<button type="button" class="va-location-picker">${svg('pin')}<span><strong>Choose a location</strong><small>Search an address or place a pin on the map</small></span>${svg('arrow')}</button></div><div class="va-callout">${svg('shield')}<p>Students need the code and their approximate browser location within <strong>0.5 mile</strong> of your pin during the check-in window.</p></div><p class="va-help">The current chapter roster is saved for this event. Cancelled events do not affect attendance rates.</p><p class="va-form-error" role="alert" hidden></p><div class="va-dialog-actions"><button type="button" class="button secondary" data-att-dismiss>Cancel</button><button class="button" type="submit">${svg('plus')}Create event</button></div></form>`,
+      existing ? 'Edit this event.' : 'A day to show up.',
+      `<form data-att-create><p>${existing ? 'Update the time, details, or location. The attendance code and recorded check-ins stay the same.' : 'Every event gets its own code, time window, and location.'}</p><label class="field">Event name<input name="title" maxlength="100" placeholder="e.g. Chapter skills practice" value="${esc(existing?.title ?? '')}" required></label><label class="field"><span>Details <span class="va-optional">(optional)</span></span><textarea name="details" maxlength="1000" rows="3" placeholder="e.g. Meet in Room 204. Bring your skills kit.">${esc(existing?.details ?? '')}</textarea></label><div class="va-form-pair"><label class="field">Check-in opens<input type="datetime-local" name="opensAt" value="${localDate(opens)}" required></label><label class="field">Check-in closes<input type="datetime-local" name="closesAt" value="${localDate(closes)}" required></label></div><p class="va-help">Times use ${esc(zone)}. Check-in windows can last up to 24 hours.</p><div class="field">Event location<button type="button" class="va-location-picker">${svg('pin')}<span>${where}</span>${svg('arrow')}</button></div><div class="va-callout">${svg('shield')}<p>Students need the code and their approximate browser location within <strong>0.5 mile</strong> of your pin during the check-in window.</p></div><p class="va-help">${existing ? 'Check-ins already recorded are kept when you change the time or location.' : 'The current chapter roster is saved for this event. Cancelled events do not affect attendance rates.'}</p><p class="va-form-error" role="alert" hidden></p><div class="va-dialog-actions"><button type="button" class="button secondary" data-att-dismiss>Cancel</button><button class="button" type="submit">${existing ? svg('check') + 'Save changes' : svg('plus') + 'Create event'}</button></div></form>`,
     );
     dialog.querySelector('[data-att-dismiss]').onclick = () => dialog.close();
     const picker = dialog.querySelector('.va-location-picker');
@@ -424,19 +496,33 @@ export function mountAttendance(root, { api, profile }) {
       submit.disabled = true;
       try {
         const values = new FormData(form);
-        const result = await api('POST', '/attendance', {
+        const opensAt = new Date(values.get('opensAt')),
+          closesAt = new Date(values.get('closesAt'));
+        if (Number.isNaN(opensAt.getTime()) || Number.isNaN(closesAt.getTime()))
+          throw new Error('Choose both check-in times.');
+        const body = {
           title: values.get('title'),
-          opensAt: new Date(values.get('opensAt')).toISOString(),
-          closesAt: new Date(values.get('closesAt')).toISOString(),
+          details: values.get('details'),
+          opensAt: opensAt.toISOString(),
+          closesAt: closesAt.toISOString(),
           timezone: zone,
           locationName: location.name,
           latitude: location.latitude,
           longitude: location.longitude,
-        });
-        selectedId = result.id;
+        };
+        if (existing) {
+          await api('PATCH', '/attendance/' + encodeURIComponent(existing.id), {
+            ...body,
+            action: 'edit',
+          });
+          selectedId = existing.id;
+        } else selectedId = (await api('POST', '/attendance', body)).id;
         dialog.close();
+        error = '';
         await refresh();
-        notice = 'Event created. Your attendance code is ready to share.';
+        notice = existing
+          ? 'Event updated. Students will see the new time, details, and location.'
+          : 'Event created. Your attendance code is ready to share.';
         paint();
       } catch (e) {
         errorEl.textContent = e.message;
@@ -586,7 +672,9 @@ export function mountAttendance(root, { api, profile }) {
       paint();
     }
     if (action === 'refresh') await refresh();
-    if (action === 'create' && teacher) createForm();
+    if (action === 'create' && teacher) eventForm();
+    if (action === 'edit' && teacher && selected()) eventForm(selected());
+    if (action === 'roster' && teacher && selected()) rosterDialog(selected());
     if ((action === 'delete' || action === 'cancel') && teacher) confirmAction(action);
     if (action === 'rotate' && teacher) await mutate('rotate');
     if (action === 'export' && teacher) exportCsv();

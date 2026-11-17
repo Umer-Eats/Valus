@@ -263,3 +263,100 @@ test('repeated code guesses are rate limited in the database', async () => {
   assert.equal((await call('POST', '/attendance/check-in', 'absent', position(w))).status, 429);
   await call('DELETE', `/attendance/${w.id}`);
 });
+test('teachers can edit an event time, details and location within their chapter', async () => {
+  const w = await create();
+  const opensAt = new Date(Date.now() + 86400000).toISOString(),
+    closesAt = new Date(Date.now() + 90000000).toISOString();
+  const edit = {
+    ...input(),
+    action: 'edit',
+    title: 'Moved skills night',
+    details: 'Bring your skills kit.',
+    opensAt,
+    closesAt,
+    locationName: 'Library annex',
+    latitude: 27,
+    longitude: -81,
+  };
+  assert.equal((await call('PATCH', `/attendance/${w.id}`, 'student', edit)).status, 403);
+  assert.equal((await call('PATCH', `/attendance/${w.id}`, 'other-teacher', edit)).status, 404);
+  assert.equal(
+    (await call('PATCH', `/attendance/${w.id}`, 'teacher', { ...edit, closesAt: opensAt })).status,
+    400,
+  );
+  assert.equal(
+    (await call('PATCH', `/attendance/${w.id}`, 'teacher', { ...edit, details: 'x'.repeat(1001) }))
+      .status,
+    400,
+  );
+  assert.equal((await call('PATCH', `/attendance/${w.id}`, 'teacher', edit)).status, 200);
+  let next = (await call('GET', '/attendance')).data.events.find((e) => e.id === w.id);
+  assert.equal(next.title, 'Moved skills night');
+  assert.equal(next.details, 'Bring your skills kit.');
+  assert.equal(next.opensAt, opensAt);
+  assert.equal(next.closesAt, closesAt);
+  assert.equal(next.locationName, 'Library annex');
+  assert.equal(next.latitude, 27);
+  assert.equal(next.code, w.code);
+  // Students see the new details; the old location no longer accepts check-in.
+  assert.equal(
+    (await call('GET', '/attendance', 'student')).data.events.find((e) => e.id === w.id).details,
+    'Bring your skills kit.',
+  );
+  assert.equal((await call('POST', '/attendance/check-in', 'student', position(w))).status, 409);
+  // Clearing details removes them; a cancelled event can no longer be edited.
+  await call('PATCH', `/attendance/${w.id}`, 'teacher', { ...edit, details: '' });
+  next = (await call('GET', '/attendance')).data.events.find((e) => e.id === w.id);
+  assert.equal(next.details, '');
+  await call('PATCH', `/attendance/${w.id}`, 'teacher', { action: 'cancel' });
+  assert.equal((await call('PATCH', `/attendance/${w.id}`, 'teacher', edit)).status, 404);
+  assert.equal((await call('DELETE', `/attendance/${w.id}`)).status, 200);
+  assert.equal((await db.execute('SELECT COUNT(*) AS n FROM attendance_details')).rows[0].n, 0);
+});
+test('teachers can record attendance by hand when location check-in fails', async () => {
+  const w = await create();
+  const mark = (student, present, as = 'teacher', id = w.id) =>
+    call('PUT', `/attendance/${id}/records/${student}`, as, { present });
+  assert.equal((await mark('absent', true, 'student')).status, 403);
+  assert.equal((await mark('absent', true, 'other-teacher')).status, 404);
+  assert.equal((await mark('outsider', true)).status, 404);
+  assert.equal((await mark('teacher', true)).status, 404);
+  assert.equal((await call('PUT', `/attendance/${w.id}/records/absent`, 'teacher', {})).status, 400);
+  assert.equal((await mark('absent', true)).status, 200);
+  assert.equal((await mark('absent', true)).status, 200);
+  let report = (await call('GET', '/attendance')).data;
+  let record = report.records.find((r) => r.eventId === w.id && r.studentId === 'absent');
+  assert.equal(record.manual, true);
+  assert.equal(report.events.find((e) => e.id === w.id).present, 1);
+  assert.ok((await call('GET', '/attendance', 'absent')).data.events.find((e) => e.id === w.id).checkedInAt);
+  // A location check-in is kept as such, and the teacher can clear any record.
+  await call('POST', '/attendance/check-in', 'student', position(w));
+  await mark('student', true);
+  report = (await call('GET', '/attendance')).data;
+  assert.equal(report.records.find((r) => r.studentId === 'student' && r.eventId === w.id).manual, false);
+  assert.equal((await mark('absent', false)).status, 200);
+  report = (await call('GET', '/attendance')).data;
+  assert.equal(report.records.find((r) => r.eventId === w.id && r.studentId === 'absent'), undefined);
+  // Students who joined after the event was created are added to its roster.
+  await db.execute({
+    sql: "INSERT INTO users (id,email,display_name,role,community_id) VALUES ('late','late@example.test','late','student','chapter')",
+  });
+  assert.equal((await mark('late', true)).status, 200);
+  report = (await call('GET', '/attendance')).data;
+  assert.ok(report.events.find((e) => e.id === w.id).audienceIds.includes('late'));
+  // Not before the event opens, and not on cancelled events.
+  const later = (
+    await call('POST', '/attendance', 'teacher', {
+      ...input(),
+      opensAt: new Date(Date.now() + 3600000).toISOString(),
+      closesAt: new Date(Date.now() + 7200000).toISOString(),
+    })
+  ).data.id;
+  assert.equal((await mark('absent', true, 'teacher', later)).status, 409);
+  await call('PATCH', `/attendance/${w.id}`, 'teacher', { action: 'cancel' });
+  assert.equal((await mark('absent', true)).status, 409);
+  await call('DELETE', `/attendance/${w.id}`);
+  await call('DELETE', `/attendance/${later}`);
+  await db.execute("DELETE FROM users WHERE id='late'");
+  assert.equal((await db.execute('SELECT COUNT(*) AS n FROM attendance_manual')).rows[0].n, 0);
+});

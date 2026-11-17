@@ -282,6 +282,7 @@ route('POST', '/attendance/check-in', async ctx => attendanceRequest(ctx,await m
 route('GET', '/attendance/locations', async ctx => attendanceRequest(ctx,await member(ctx,'instructor'),'locations'));
 route('PATCH', '/attendance/:id', async ctx => attendanceRequest(ctx,await member(ctx,'instructor'),'manage'));
 route('DELETE', '/attendance/:id', async ctx => attendanceRequest(ctx,await member(ctx,'instructor'),'delete'));
+route('PUT', '/attendance/:id/records/:student', async ctx => attendanceRequest(ctx,await member(ctx,'instructor'),'mark'));
 route('POST', '/presence', async ctx => attendanceRequest(ctx,await member(ctx),'presence'));
 route('POST', '/bowl', async ctx => bowlRequest(ctx, await member(ctx), 'create'));
 route('GET', '/bowl/:code', async ctx => bowlRequest(ctx, await member(ctx), 'state'));
