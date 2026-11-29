@@ -1,8 +1,74 @@
-# Valus
+<a id="top"></a>
+
+<p align="center">
+  <a href="https://valus.app">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/readme/banner-dark.webp">
+      <img src=".github/readme/banner-light.webp" width="100%" alt="Valus — Made of curiosity. Free HOSA study and chapter management.">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://valus.app"><img alt="Live at valus.app" src="https://img.shields.io/badge/live-valus.app-c81d3a?style=flat-square&labelColor=111214"></a>
+  <img alt="Node 22.9+" src="https://img.shields.io/badge/node-%E2%89%A522.9-c81d3a?style=flat-square&labelColor=111214&logo=nodedotjs&logoColor=white">
+  <img alt="Vanilla JS, no build step" src="https://img.shields.io/badge/frontend-vanilla%20JS-c81d3a?style=flat-square&labelColor=111214&logo=javascript&logoColor=white">
+  <img alt="Firebase Auth" src="https://img.shields.io/badge/auth-Firebase-c81d3a?style=flat-square&labelColor=111214&logo=firebase&logoColor=white">
+  <img alt="libSQL / Turso" src="https://img.shields.io/badge/db-libSQL%20%2F%20Turso-c81d3a?style=flat-square&labelColor=111214&logo=sqlite&logoColor=white">
+  <img alt="Deployed on Vercel" src="https://img.shields.io/badge/deploy-Vercel-c81d3a?style=flat-square&labelColor=111214&logo=vercel&logoColor=white">
+</p>
+
+<p align="center">
+  <a href="#run-locally"><b>Run locally</b></a> ·
+  <a href="#configuration"><b>Configure</b></a> ·
+  <a href="#project-structure"><b>Structure</b></a> ·
+  <a href="#api-reference"><b>API</b></a> ·
+  <a href="#deploy-to-vercel"><b>Deploy</b></a> ·
+  <a href="BACKEND.md"><b>Backend notes</b></a>
+</p>
 
 Valus is a free study and chapter-management website for high school students preparing for HOSA–Future Health Professionals. Students choose an annual event, work through starter lessons, practice, track progress, and communicate with their school chapter. Instructors manage students and assignments in the same application.
 
-Valus is an independent project and is not affiliated with or endorsed by HOSA. The current interface presents the 2026–27 secondary-division catalog. Students should confirm requirements with their advisor and the current official event guidelines.
+> [!NOTE]
+> Valus is an independent project and is not affiliated with or endorsed by HOSA. The current interface presents the 2026–27 secondary-division catalog. Students should confirm requirements with their advisor and the current official event guidelines.
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>🧬 Study</h3>
+      All 64 secondary events, rich lesson courses with interactive models, checkpoints, and practice tests.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🩸 Practice</h3>
+      Mr. DNA, an animated study companion with Valus AI chat, plus AI-graded written responses.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🏥 Chapter</h3>
+      School enrollment, assignments, chapter posts, progress analytics, and location-checked attendance.
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><b>Contents</b></summary>
+
+- [What is implemented](#what-is-implemented)
+- [Rich lesson courses](#rich-lesson-courses)
+- [Run locally](#run-locally)
+- [Configuration](#configuration)
+- [Project structure](#project-structure)
+- [Pages and navigation](#pages-and-navigation)
+- [How the main logic works](#how-the-main-logic-works)
+- [Database](#database)
+- [API reference](#api-reference)
+- [Deploy to Vercel](#deploy-to-vercel)
+- [Checks and maintenance](#checks-and-maintenance)
+- [Search engine pages and sitemap](#search-engine-pages-and-sitemap)
+- [Chapter attendance](#chapter-attendance)
+
+</details>
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/divider-dark.svg"><img src=".github/readme/divider-light.svg" width="100%" alt=""></picture></p>
 
 ## What is implemented
 
@@ -18,6 +84,10 @@ Valus is an independent project and is not affiliated with or endorsed by HOSA. 
 - Mr. DNA, an animated study companion with optional Valus AI chat.
 - Light/dark appearance, reduced-motion support, a live bloodstream hero, and a cellular atlas.
 
+<p align="center">
+  <img src=".github/readme/cellular-atlas.webp" width="100%" alt="Three illustrations from the Valus cellular atlas showing cell architecture, mitosis, and a mitochondrial network.">
+</p>
+
 The rankings pages display students and selected events to signed-in members. There are nine displayed tiers, but no live ranked assessments, ranking points, or competitive scores. Event tools are Coming soon. Existing orientation progress is preserved. Assignment types are labels; selecting “Quiz” or “Skill checklist” does not generate a separate assessment engine. See HOSA_EVENT_RESEARCH.md for the source and tool mapping for every event.
 
 ## Rich lesson courses
@@ -27,6 +97,8 @@ The rich curriculum includes Pharmacology, Pathophysiology, Behavioral Health, B
 Lessons are authored in `dist/rich/` and loaded through `dist/rich/index.js`. Shared diagrams, animations, sorting, matching, and sequencing live in `dist/lesson-widgets.js`; subject models live in `dist/lesson-labs.js`. Supplemental textbook figures retain their attribution in the lesson viewer. Activities support touch/click and keyboard input as well as dragging, and animations respect reduced-motion preferences. Checkpoints retain the existing optional practice and instructor-assignment behavior. Written responses use the server-side Valus AI grader.
 
 Run `npm test` for curriculum, grading, and API checks. `scripts/check-rich-ui.mjs` runs an isolated browser check with a synthetic local account; set `PLAYWRIGHT_ENTRY` to the installed Playwright module before running it. It checks all fifty new lesson pages on a mobile viewport and exercises the shared interactive models without using production accounts or AI requests.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/divider-dark.svg"><img src=".github/readme/divider-light.svg" width="100%" alt=""></picture></p>
 
 ## Run locally
 
@@ -88,6 +160,8 @@ In Firebase, enable Google and Email/Password authentication, register the site'
 To add a school, add an entry with a unique lowercase ID, add its two environment settings, and run `npm run communities:check`. Student passwords must be unique across schools; each school's student and instructor passwords must differ. Keep existing school IDs stable because database memberships reference them.
 
 Students enter a shared student password that identifies their school. Instructors select a school and enter its instructor password. These shared enrollment passwords are separate from personal Firebase account passwords. Updating a shared password affects future enrollment, not existing memberships. Removing a school from the catalog blocks its members from protected community features without deleting their data.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/divider-dark.svg"><img src=".github/readme/divider-light.svg" width="100%" alt=""></picture></p>
 
 ## Project structure
 
@@ -187,6 +261,8 @@ Visitors can use chat without signing in. A best-effort, per-process limiter all
 
 The custom SVG wordmark spells `valus`. CSS files are loaded in order, allowing later biology/organism styles to override the base system. Landing interactions mount and clean up the bloodstream and cellular visuals. The hero provides a motion toggle and a fallback if WebGL is unavailable. Biological forms are illustrative, not diagnostic or strictly to scale; see [BLOODSTREAM_MODELS.md](BLOODSTREAM_MODELS.md) for model notes and references.
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/divider-dark.svg"><img src=".github/readme/divider-light.svg" width="100%" alt=""></picture></p>
+
 ## Database
 
 The database uses libSQL: a local SQLite file during development or a hosted Turso database in production. Tables and indexes are created with `IF NOT EXISTS` on the first database-backed request and initialization is cached per database client. There is no separate migration runner; future column/constraint changes need an explicit migration plan.
@@ -235,6 +311,8 @@ All paths below start with `/api`. Public endpoints are `/health`, `/config`, `/
 
 Requests/responses use JSON except successful `204` deletions. Errors use `{ "error": "message" }`; unexpected internal details are withheld. The local raw request-body reader caps bodies at 64 KiB. Vercel pre-parses bodies before this helper, so production also depends on platform request limits.
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/divider-dark.svg"><img src=".github/readme/divider-light.svg" width="100%" alt=""></picture></p>
+
 ## Deploy to Vercel
 
 1. Connect the Valus GitHub repository to a Vercel project.
@@ -266,6 +344,8 @@ When changing event/lesson definitions, update `dist/model.js` and review valida
 
 The app's `#/` routes are invisible to Google, so `npm run seo` (`scripts/build-seo.mjs`) generates real HTML pages from the course and practice-test data: `/hosa-events/` plus one page per event, `/free-hosa-study-resources/`, `/for-schools/` and `/about/`. It also writes `dist/sitemap.xml` and `dist/robots.txt` for `https://valus.app`. Re-run it after changing events, lessons or tests; `scripts/seo-lastmod.json` keeps each page's `lastmod` date unchanged unless its content changed.
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/divider-dark.svg"><img src=".github/readme/divider-light.svg" width="100%" alt=""></picture></p>
+
 ## Chapter attendance
 
 Attendance is available to students and teachers at `#/attendance` through the original dashboard navigation on the left. It is not added to the public top navigation. The feature uses Valus's existing colors, typography, frosted panels, and medical backgrounds. Mobile users open the dashboard menu to find Attendance.
@@ -281,3 +361,7 @@ Online status uses a 30-second heartbeat from visible signed-in tabs and expires
 API: `GET/POST /api/attendance`, `POST /api/attendance/check-in`, `PATCH/DELETE /api/attendance/:id`, `GET /api/attendance/locations?q=`, and `POST /api/presence`. The existing Firebase token and active-community checks protect every route. Students cannot create, change, or delete events.
 
 Run `npm test` for the attendance API checks. `scripts/check-attendance-ui.mjs` checks both roles with a temporary database, synthetic local sign-in, real attendance endpoints, browser geolocation, maps, CSV export, deletion, both themes, and mobile layouts. Set `PLAYWRIGHT_ENTRY` to an installed Playwright module path; no production account or database is used.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/divider-dark.svg"><img src=".github/readme/divider-light.svg" width="100%" alt=""></picture></p>
+
+<p align="center"><sub>Made for future health professionals · <a href="https://valus.app">valus.app</a> · <a href="#top">Back to top ↑</a></sub></p>
