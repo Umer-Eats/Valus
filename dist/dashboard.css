@@ -100,6 +100,13 @@ dialog.modal-wide{width:min(720px,calc(100% - 32px))}
 .assign-kind small,.goal-option small{display:block;font-size:12px;line-height:1.35;color:var(--muted);margin-top:2px}
 .goal-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .goal-option:has(input:disabled){opacity:.45;cursor:not-allowed}
+.assign-sources[hidden]{display:none}
+.assign-sources legend small{font-weight:400;margin-left:6px}
+.source-options{display:flex;flex-wrap:wrap;gap:8px}
+.source-option{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface-2);font-size:14px;cursor:pointer;transition:border-color .2s,background-color .2s}
+.source-option:hover{border-color:var(--line-strong)}
+.source-option.selected{border-color:var(--red);background:var(--red-soft)}
+.source-option input{accent-color:var(--red);margin:0}
 .target-field{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;font-size:14px;font-weight:600}
 .target-field[hidden]{display:none}
 .target-field input[type=range]{width:100%;accent-color:var(--red)}

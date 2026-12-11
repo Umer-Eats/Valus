@@ -274,7 +274,11 @@ for(const [event, id, load] of [
  ['Healthy Living', 'healthy-living-6', () => import('./practice/healthy-living-6.js')],
  ['Biomedical Debate', 'biomedical-debate-5', () => import('./practice/biomedical-debate-5.js')],
  ['Biomedical Debate', 'biomedical-debate-6', () => import('./practice/biomedical-debate-6.js')],
-]) (REGISTRY[event] ||= []).push({id, load});
+ // Practice Test 7: international (ILC) difficulty.
+ ['Physical Therapy', 'physical-therapy-7', () => import('./practice/physical-therapy-7.js')],
+ ['CPR/First Aid', 'cpr-first-aid-7', () => import('./practice/cpr-first-aid-7.js')],
+ ['HOSA Bowl', 'hosa-bowl-7', () => import('./practice/hosa-bowl-7.js')],
+])(REGISTRY[event] ||= []).push({id, load});
 const loaded = {};
 export const practiceTests = name => REGISTRY[name] || [];
 export const hasPracticeTests = name => practiceTests(name).length > 0;

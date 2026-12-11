@@ -1,19 +1,19 @@
 {
   "/": {
-    "hash": "cfa7a2a68990799397ab525dd899c10282308e92",
-    "lastmod": "2026-10-30"
+    "hash": "b36ec2270a1cb956ec4b5889a816f2208c483c10",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/": {
-    "hash": "0673c6e1712b7280714ed083e293a54ec3b336fb",
-    "lastmod": "2026-11-04"
+    "hash": "f42f6af4457bae999696b091f8c6dfb73fb33870",
+    "lastmod": "2026-12-11"
   },
   "/free-hosa-study-resources/": {
-    "hash": "135ae3c5c04d5335c1e2c4b193d6172745f8037e",
-    "lastmod": "2026-11-04"
+    "hash": "f9484b55aed5c8b618a73d2c7e3b3b0ab0e161d1",
+    "lastmod": "2026-12-11"
   },
   "/for-schools/": {
-    "hash": "306d5ad47fc9c4ab7a209217e46ab5210cdf09c5",
-    "lastmod": "2026-11-04"
+    "hash": "8e9f658294381cc1fa337a0d2b29c70f126cf865",
+    "lastmod": "2026-12-11"
   },
   "/about/": {
     "hash": "4abe37aa377036baa56af772639283d5bbb1bddc",
@@ -80,120 +80,120 @@
     "lastmod": "2026-11-04"
   },
   "/hosa-events/biotechnology/": {
-    "hash": "7f35c17e1cd84dfb7732cd13055fc9f3fcbc7b41",
-    "lastmod": "2026-11-04"
+    "hash": "b1c80a8a101325e68e9d0e38e62ebfabb60bd73e",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/clinical-lab-science-medical-lab-scientist/": {
-    "hash": "e82405e6b0b454341ef7733fdb5ece28a798a4a8",
-    "lastmod": "2026-11-04"
+    "hash": "34b14455f15a88f5117aace932223c264abdea37",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/clinical-nursing/": {
-    "hash": "96a8d2b860e3d90a8991284df24279b95ae7c229",
-    "lastmod": "2026-11-04"
+    "hash": "4f976fb3ad660fde8b80db367490c050b085eb50",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/clinical-specialty/": {
-    "hash": "9cb817e3b21e80529295cc7fc070ea70d3f77c80",
-    "lastmod": "2026-11-04"
+    "hash": "e4cdb5cc2f61524d19517b1da2da13eac967cb9c",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/dental-science/": {
-    "hash": "d58f7f64add0ffed3c2753daec771021df0b6487",
-    "lastmod": "2026-11-04"
+    "hash": "72f4d73f652e686d5368c7a9b39dab5c02daa7bb",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/family-medicine-physician/": {
-    "hash": "0129e3f4a870173568b5827aef5a02103ca6bedf",
-    "lastmod": "2026-11-04"
+    "hash": "5c09edbc0ac1424c15b2655fb8cd6b8d63214c70",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/home-health-aide/": {
-    "hash": "bf1918a281311b3108b92bec98027913167057ab",
-    "lastmod": "2026-11-04"
+    "hash": "ee733453adf8f6cf597b29b2bc044fca293c77c7",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/genetics/": {
-    "hash": "a66088c1fdaea89979feca51126168ccd93a5b72",
-    "lastmod": "2026-11-04"
+    "hash": "d2e39d49ce5787260bd35b6f03b817e333a5eae5",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/medical-assisting/": {
-    "hash": "a43975879a4d1df404b4932a8ebe30670c571501",
-    "lastmod": "2026-11-04"
+    "hash": "bfbffbdf4ac2194edf3024ecb51349b82c05068b",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/nursing-assisting/": {
-    "hash": "6bde8fd7ec38676e7cf8f29a1bd23a348d66097d",
-    "lastmod": "2026-11-04"
+    "hash": "657de24db03fbbe5f1b8d0abafd4d4023c4c981a",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/occupational-therapy/": {
-    "hash": "59fbcfcbc5df9962f15b3dd504034d556a06ddf5",
-    "lastmod": "2026-11-04"
+    "hash": "acfbb81bc96c0d27a642dfdbb42aea5179c36a22",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/patient-care-technician/": {
-    "hash": "b5bc42520ce9959f8f643c81143fa4e14cf34386",
-    "lastmod": "2026-11-04"
+    "hash": "f82c1965055800f3464faabb651c263f0ba19f29",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/personal-care/": {
-    "hash": "1ad0e6aebf6ba8cf5c518e9d102458e71278919d",
-    "lastmod": "2026-11-04"
+    "hash": "044183839a9e42b08a26204c80f2866c2141e1ee",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/pharmacy-science/": {
-    "hash": "aa33b91aae6ef3574aa97b5452d8037c60fcf3ae",
-    "lastmod": "2026-11-04"
+    "hash": "184951e58ca39a03cb97fc38a5342ae08b967c1d",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/phlebotomy/": {
-    "hash": "c9eeaa2cde692c8f46f21e9a42863e6ac3fe488f",
-    "lastmod": "2026-11-04"
+    "hash": "1e8c52da4756934387ceaf7a02ffbbffbf33485e",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/physical-therapy/": {
-    "hash": "a0f31ffc01a3b1738c0cc599eefc69d53c0830e1",
-    "lastmod": "2026-11-04"
+    "hash": "8ad7ceb4011201aaeba8041cae469732496b9386",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/physician-assistant-medical-case-challenge/": {
-    "hash": "b11d5f5c219d8de791f0ea75c30952c01fe19ea1",
-    "lastmod": "2026-11-04"
+    "hash": "7ce56b861ebd7469090832b5ff0b63393bcc78b5",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/respiratory-therapy/": {
-    "hash": "ff08cd09ba12e6f3b4f8ab240911bdbd775954cb",
-    "lastmod": "2026-11-04"
+    "hash": "c917db6c8ca75bb210bc1f589791ccdd964416a3",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/sports-medicine/": {
-    "hash": "9119270cb1ad3306c06f1de78efa955868afd7f9",
-    "lastmod": "2026-11-04"
+    "hash": "c32c58bb1606808fbcdb8b9f20aafc2722cd0732",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/surgical-technologist/": {
-    "hash": "8e6ed87efc34f28bebf46ffce2011257b7c4dca8",
-    "lastmod": "2026-11-04"
+    "hash": "1d2e857b711ed53b6cdf15af24af48d8000e1d4c",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/veterinary-science/": {
-    "hash": "e9863c42da2dc2c1ce512b25d8df61c7fb38f3e2",
-    "lastmod": "2026-11-04"
+    "hash": "37867aae0bd3438bbb6c0865563f16af6a697ee0",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/cert-skills/": {
-    "hash": "6f59e186108220e100bf779102e82d6229d7b150",
-    "lastmod": "2026-11-04"
+    "hash": "73108d2d0b5808ee95db3b29d1be28180cf00222",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/cpr-first-aid/": {
-    "hash": "4cc95288b9936d10c66c850845839a784f36c540",
-    "lastmod": "2026-11-04"
+    "hash": "acec3cffd52715d4347d74b9bc45f0c59671910c",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/emergency-medical-technician/": {
-    "hash": "65353855d18d00e569955721403dcec7bbb62424",
-    "lastmod": "2026-11-04"
+    "hash": "9fe2f4e3808a95149913b0d8fd73f6a37e37cf0e",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/epidemiology/": {
-    "hash": "0fcbe3c4df137ed7bcafc362eb9565deb28b111b",
-    "lastmod": "2026-11-04"
+    "hash": "82a34411b2d6278b6077d0a7e680f5f428c786af",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/life-support-skills/": {
-    "hash": "ee11ae06387de580c15e136d9b3b0a32f212e209",
-    "lastmod": "2026-11-04"
+    "hash": "1dfb1e627282434af011c1c4686d1ed03e19d8e6",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/mental-health-promotion/": {
-    "hash": "b47a32788556a4c8fec83b3865b4e573f70d11bc",
-    "lastmod": "2026-11-04"
+    "hash": "6d9a0f3f3f1991c6756d24509463995402355236",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/mrc-partnership/": {
-    "hash": "b53d3d2afa46514f115dd16b1cdd7cbaa7f46314",
-    "lastmod": "2026-11-04"
+    "hash": "a7ee81a4b1d6a479b642f7dde8bea9d689f9f9d0",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/public-health/": {
-    "hash": "7eaab5b70491b12d162ae38df16bd33f9300f0b5",
-    "lastmod": "2026-11-04"
+    "hash": "3cd948a8f256e3217d3cbd43ddf176ce91f12458",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/extemporaneous-writing-health-policy/": {
     "hash": "2e3868f22b12ac14a0cecfb45d4ca86e0bd123b9",
@@ -232,47 +232,47 @@
     "lastmod": "2026-11-04"
   },
   "/hosa-events/biomedical-debate/": {
-    "hash": "61aa5d4844646d0173708671f75786080bcb30af",
-    "lastmod": "2026-11-04"
+    "hash": "6df8329015949a5b783a3959b9c62943faeabde9",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/community-awareness/": {
-    "hash": "91f5a17df6b9f50f0ef969cdaaf9b55986a8a209",
-    "lastmod": "2026-11-04"
+    "hash": "e23eee4d937671016487b0d819a49b64e7f7343a",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/creative-problem-solving/": {
-    "hash": "e4249dd75e40a01409e2a8d55f5b60e3bc0ef180",
-    "lastmod": "2026-11-04"
+    "hash": "9e2a1f4b5d2aa9aee7f9fd7aa0c476686f2fe284",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/forensic-science/": {
-    "hash": "d7958fbb9fdb8f84ee8376b9b2cd0b61e99b31ef",
-    "lastmod": "2026-11-04"
+    "hash": "ee939c635def83703ded80d3aaae62f23ec54e06",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/health-career-display/": {
-    "hash": "09c2f976877fce9e7a167a11eeb26d0030fa2329",
-    "lastmod": "2026-11-04"
+    "hash": "0ab692630b6b817c04573884a95bac4214796e5b",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/health-education/": {
-    "hash": "ed89b3fd187293445655d7addb066d7e0a289c13",
-    "lastmod": "2026-11-04"
+    "hash": "6f0bf6b812692ac82c201f010a0871d0e3aea01c",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/hosa-bowl/": {
-    "hash": "8a5910a833fb545b93fd031005572ef6619c4498",
-    "lastmod": "2026-11-04"
+    "hash": "a759f91c6dcff291796eed1c39b54c7f3a4b2fd0",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/medical-innovation/": {
-    "hash": "08024052c89369ab2424340a5595062919af20c6",
-    "lastmod": "2026-11-04"
+    "hash": "5b4c74f085dac61ad897dd09948653e0514d3410",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/parliamentary-procedure/": {
-    "hash": "d35eb4f3810ee51b6fa2826435eef5c527b96d6a",
-    "lastmod": "2026-11-04"
+    "hash": "f656db9dce877ac9cadab8433653a9a98a03a962",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/public-service-announcement/": {
-    "hash": "8d632cc0e415d436ab21498345763457af066aa6",
-    "lastmod": "2026-11-04"
+    "hash": "4ab19e4f77eeefccb1948ac414b2115c61e7f79d",
+    "lastmod": "2026-12-11"
   },
   "/hosa-events/research-poster/": {
-    "hash": "330a7352da1b1fc72263ed11c0b196eb3756f74e",
-    "lastmod": "2026-11-04"
+    "hash": "ccfdbaac79d553b9349a90aa6ada9ef1ff5beac7",
+    "lastmod": "2026-12-11"
   }
 }

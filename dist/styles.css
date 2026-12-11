@@ -516,7 +516,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .divider { height: 1px; background: var(--line); }
 
 /* Rankings */
-.ranking-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 10px; }
+.ranking-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .rank-table td:first-child { font: 600 13px/1 var(--font-mono); color: var(--muted); }
 .rank-table tbody tr:first-child td:first-child { color: var(--red); }
 .rank-you { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--red-soft); }
@@ -621,3 +621,58 @@ dialog a { color: var(--red-ink); }
 .desktop-only { display: inline; }
 @media (max-width: 860px) { .desktop-only { display: none; } }
 @media (max-width: 560px) { .catalog, .start-page { width: calc(100% - 32px); } }
+
+/* ---------- Valus form controls: dropdowns, number steppers, scrollbars ----------
+   The :root prefix outranks each page's own select rules, which set only colors, padding and borders. */
+:root { accent-color: var(--red); scrollbar-color: color-mix(in srgb, var(--red) 62%, transparent) transparent; }
+select { background-color: var(--surface); color: var(--ink); border: 1.5px solid var(--line-strong); border-radius: 10px; }
+select:focus-visible { outline: 0; border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+/* A red chevron in place of the gray system arrow. */
+:root select:not([multiple]):not([size]) {
+  -webkit-appearance: none; appearance: none; cursor: pointer;
+  padding-right: 38px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--red) 50%), linear-gradient(135deg, var(--red) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+:root select:disabled { cursor: not-allowed; opacity: .55; }
+option { background-color: var(--surface); color: var(--ink); }
+option:checked { background-color: var(--red-soft); color: var(--red-ink); }
+/* Browsers that can style the open list get a Valus panel instead of the system menu. */
+@supports (appearance: base-select) {
+  :root select:not([multiple]):not([size]), ::picker(select) { appearance: base-select; }
+  :root select:not([multiple]):not([size]) { background-image: none; padding-right: 14px; display: inline-flex; align-items: center; gap: 10px; }
+  select::picker-icon { color: var(--red); transition: rotate .2s var(--ease); }
+  select:open::picker-icon { rotate: 180deg; }
+  ::picker(select) {
+    margin-block: 6px; padding: 6px; max-height: min(360px, 60vh);
+    background: var(--surface); color: var(--ink);
+    border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: var(--shadow);
+    scrollbar-width: thin;
+  }
+  option { padding: 9px 12px; border-radius: 9px; font: inherit; background: transparent; }
+  option:hover, option:focus-visible { background: var(--surface-2); outline: 0; }
+  option:checked { background: var(--red-soft); color: var(--red-ink); font-weight: 600; }
+  option::checkmark { color: var(--red); }
+}
+/* Number steppers: Valus up/down arrows instead of the gray spin box. */
+input[type=number]::-webkit-inner-spin-button {
+  -webkit-appearance: none; appearance: none; cursor: pointer;
+  width: 12px; height: 24px; margin-left: 6px; opacity: .85;
+  background: var(--red);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 9.5 6 6l3.5 3.5M2.5 14.5 6 18l3.5-3.5'/%3E%3C/svg%3E") center / 12px 24px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 9.5 6 6l3.5 3.5M2.5 14.5 6 18l3.5-3.5'/%3E%3C/svg%3E") center / 12px 24px no-repeat;
+}
+input[type=number]::-webkit-inner-spin-button:hover { opacity: 1; }
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* Date and time pickers get a red icon. */
+input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .85; filter: invert(18%) sepia(85%) saturate(4200%) hue-rotate(340deg) brightness(90%); }
+:root[data-theme="dark"] input::-webkit-calendar-picker-indicator { filter: invert(36%) sepia(90%) saturate(3000%) hue-rotate(330deg) brightness(105%); }
+/* Older WebKit browsers that ignore scrollbar-color. */
+@supports not (scrollbar-color: red transparent) {
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--red) 62%, transparent); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--red); }
+}

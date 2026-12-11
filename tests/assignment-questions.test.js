@@ -131,3 +131,51 @@ test('ranked test questions can change only until a student starts', async () =>
   assert.equal(locked.data.started, 1);
   assert.equal((await call('PUT', `/assignments/${id}/questions`, { as: 'rt', body: { refs: pairs.slice(0, 5) } })).status, 409);
 });
+
+test('teachers choose which practice tests a practice or ranked test draws from', async () => {
+  await join('st', 'instructor', 'pines-teacher');
+  const ids = practiceTests('CPR/First Aid').map((t) => t.id);
+  assert.ok(ids.length >= 3, 'needs three tests for the event');
+  const [one, two, three] = ids.map((id) => getPracticeTest(id));
+  const make = (body) => call('POST', '/assignments', { as: 'st', body: { title: 'Sourced', due: '2026-12-01', ...body } });
+
+  // One test: students take that test as written.
+  const single = await make({ type: 'Practice test', testIds: [two.id] });
+  assert.equal(single.status, 201);
+  assert.equal(single.data.assignment.practiceId, two.id);
+  assert.deepEqual(single.data.assignment.sourceIds, [two.id]);
+
+  // Several tests: a full-length mix drawn only from those tests.
+  const mixed = await make({ type: 'Practice test', testIds: [three.id, one.id] });
+  assert.equal(mixed.status, 201);
+  assert.equal(mixed.data.assignment.testId, one.id, 'the first chosen test in event order sets the format');
+  assert.equal(mixed.data.assignment.questionsEdited, true);
+  const mq = await call('GET', `/assignments/${mixed.data.assignment.id}/questions`, { as: 'st' });
+  assert.equal(mq.data.refs.length, one.questions.length);
+  assert.ok(mq.data.refs.every(([id]) => id === one.id || id === three.id), 'only the chosen tests');
+  assert.deepEqual(mixed.data.assignment.sourceIds, [one.id, three.id]);
+
+  assert.equal((await make({ type: 'Practice test', testIds: [] })).status, 400, 'at least one test');
+  assert.equal((await make({ type: 'Practice test', testIds: [one.id, practiceTests('Pharmacology')[0].id] })).status, 400, 'same event only');
+
+  // Ranked test from two chosen tests.
+  const ranked = await make({ type: 'Ranked test', event: 'CPR/First Aid', testIds: [two.id, three.id] });
+  assert.equal(ranked.status, 201);
+  const rq = await call('GET', `/assignments/${ranked.data.assignment.id}/questions`, { as: 'st' });
+  assert.equal(rq.data.refs.length, two.questions.length);
+  assert.ok(rq.data.refs.every(([id]) => id === two.id || id === three.id));
+  assert.deepEqual(ranked.data.assignment.sourceIds, [two.id, three.id]);
+  assert.equal((await make({ type: 'Ranked test', event: 'CPR/First Aid', testIds: ['nope'] })).status, 400);
+
+  // Editing the sources rebuilds the ranked test before anyone starts it.
+  const edited = await call('PATCH', `/assignments/${ranked.data.assignment.id}`, { as: 'st', body: { testIds: [one.id] } });
+  assert.equal(edited.status, 200);
+  assert.deepEqual(edited.data.assignment.sourceIds, [one.id]);
+
+  // Editing a mixed practice test back to one test gives that test's questions.
+  const back = await call('PATCH', `/assignments/${mixed.data.assignment.id}`, { as: 'st', body: { testIds: [one.id] } });
+  assert.equal(back.status, 200);
+  assert.deepEqual(back.data.assignment.sourceIds, [one.id]);
+  const bq = await call('GET', `/assignments/${mixed.data.assignment.id}/questions`, { as: 'st' });
+  assert.deepEqual(bq.data.refs, one.questions.map((_, i) => [one.id, i]));
+});

@@ -9,7 +9,7 @@ import { allowHalMessage, askHal } from './hal.js';
 import { AppError, failure, readBody, send, text } from './http.js';
 import { bowlRequest } from './bowl.js';
 import { attendanceRequest } from './attendance.js';
-import { buildRankedTest, editRankedRefs, gradeRanked, hasRankedTest, publicQuestions, rankedTest, readAnswers, readRefs } from './ranked.js';
+import { buildRankedTest, editRankedRefs, gradeRanked, hasRankedTest, mixQuestions, publicQuestions, rankedTest, readAnswers, readRefs, sourceTests } from './ranked.js';
 import { bucketName, firebaseStorage, uploadFolder, UPLOAD_MAX_BYTES, UPLOAD_MAX_FILES } from './storage.js';
 import { GRADER_DAILY_LIMIT, GRADER_MAX_BYTES, GRADER_MAX_FILES, GRADER_MODES, GRADER_TEXT_MAX, GRADER_TYPES, VIDEO_MAX_BYTES, VIDEO_TYPES, geminiFileApi, gradeUpload as gradeUploadWithGemini, graderFolder, hasGrader, isVideoMode, youtubeLink } from './upload-grader.js';
 import { LAB, grade as gradeCprLab } from '../dist/mock-lab-cpr.js';
@@ -74,14 +74,26 @@ function assignmentFields(body, partial) {
     out.lessonId = found.lesson.id;
     out.event = found.name;
   } else if (out.type) out.lessonId = null;
+  // testIds: the practice tests the questions come from (choose all that apply). A practice test
+  // made from one test is that test; from several, a mixed test in the same format.
+  const chosen = Array.isArray(body.testIds) ? body.testIds : undefined;
   if (out.type === 'Practice test') {
-    const test = typeof body.testId === 'string' && getPracticeTest(body.testId);
-    if (!test) throw new AppError(400, 'Choose the practice test to assign.');
-    out.testId = test.id;
+    const first = chosen ? chosen[0] : body.testId;
+    const test = typeof first === 'string' && getPracticeTest(first);
+    const tests = test && sourceTests(test.event, chosen ?? [test.id]);
+    if (!tests) throw new AppError(400, chosen && !chosen.length ? 'Choose at least one practice test to draw questions from.' : 'Choose the practice test to assign.');
+    out.testId = tests[0].id;
     out.event = test.event;
+    if (chosen) out.testIds = tests.map((t) => t.id);
   } else if (out.type) out.testId = null;
-  if (out.type === 'Ranked test' && !(out.event && hasRankedTest(out.event)))
-    throw new AppError(400, 'Choose an event that has practice tests.');
+  if (out.type === 'Ranked test') {
+    if (!(out.event && hasRankedTest(out.event))) throw new AppError(400, 'Choose an event that has practice tests.');
+    if (chosen) {
+      const tests = sourceTests(out.event, chosen);
+      if (!tests) throw new AppError(400, 'Choose at least one of this event’s practice tests to draw questions from.');
+      out.testIds = tests.map((t) => t.id);
+    }
+  }
   if (out.type === 'Ranked mock procedure' && !(out.event && MOCK_LABS[out.event]))
     throw new AppError(400, 'Choose an event that has a mock procedure lab.');
   if (RANKED_KIND[out.type] === 'upload') {
@@ -135,7 +147,9 @@ const assignment = (a) => ({
 
 // question_version: the latest teacher edit of a practice test, if it was edited from the test assigned now.
 const ASSIGNMENT_SQL = `SELECT a.*, al.lesson_id, g.goal, g.target, g.test_id, rt.minutes AS ranked_minutes,
-  (SELECT MAX(qs.version) FROM assignment_question_sets qs WHERE qs.assignment_id = a.id AND qs.template = g.test_id) AS question_version FROM assignments a
+  (SELECT MAX(qs.version) FROM assignment_question_sets qs WHERE qs.assignment_id = a.id AND qs.template = g.test_id) AS question_version,
+  (SELECT qs.questions FROM assignment_question_sets qs WHERE qs.assignment_id = a.id AND qs.template = g.test_id ORDER BY qs.version DESC LIMIT 1) AS question_refs,
+  rt.questions AS ranked_refs FROM assignments a
   LEFT JOIN assignment_lessons al ON al.assignment_id = a.id LEFT JOIN assignment_goals g ON g.assignment_id = a.id
   LEFT JOIN ranked_tests rt ON rt.assignment_id = a.id`;
 
@@ -208,10 +222,19 @@ async function communityProgress(ctx, communityId) {
   return { students: rows(students), status, audience };
 }
 
+// The practice tests an assignment's questions come from, in the event's order.
+function sourceIds(a) {
+  const refs = a.type === 'Ranked test' ? parse(a.ranked_refs, null) : a.type === 'Practice test' ? (a.question_refs ? parse(a.question_refs, null) : [[a.test_id]]) : null;
+  if (!Array.isArray(refs) || !a.event) return null;
+  const used = new Set(refs.map((r) => r?.[0]));
+  return (sourceTests(a.event) || []).map((t) => t.id).filter((id) => used.has(id));
+}
+const sameIds = (x, y) => Array.isArray(x) && Array.isArray(y) && x.length === y.length && x.every((id) => y.includes(id));
+
 // The teacher's view adds counts for the assignment's audience; a student's view adds their own status.
 function teacherAssignment(a, progress) {
   const list = progress.audience(a).map((st) => progress.status(a, st.id));
-  return { ...assignment(a), audienceCount: list.length, submissionCount: list.filter((s) => s.completed).length, metCount: list.filter((s) => s.met).length };
+  return { ...assignment(a), sourceIds: sourceIds(a), audienceCount: list.length, submissionCount: list.filter((s) => s.completed).length, metCount: list.filter((s) => s.met).length };
 }
 function studentAssignment(a, st) {
   return { ...assignment(a), resultsSentAt: st.resultsSentAt, submitted: st.completed, submittedAt: st.completedAt, submission: st.body, best: st.best, met: st.met, attempts: st.attempts, ...(st.ranked && { ranked: st.ranked }) };
@@ -524,7 +547,10 @@ route('POST', '/assignments', async (ctx) => {
   const user = await member(ctx, 'instructor');
   const fields = assignmentFields(ctx.body, false);
   const id = randomUUID();
-  const built = fields.type === 'Ranked test' ? buildRankedTest(fields.event, id)
+  // A practice test drawn from several tests is saved as the assignment's own question set.
+  const mixed = fields.type === 'Practice test' && fields.testIds?.length > 1
+    ? mixQuestions(fields.testIds.map((t) => getPracticeTest(t)), id) : null;
+  const built = fields.type === 'Ranked test' ? buildRankedTest(fields.event, id, fields.testIds)
     : fields.type === 'Ranked mock procedure' ? { event: fields.event, minutes: MOCK_LABS[fields.event].minutes, refs: [] }
     : RANKED_KIND[fields.type] === 'upload' ? { event: fields.event, minutes: fields.minutes, refs: [] } : null;
   await ctx.db.batch([
@@ -535,6 +561,7 @@ route('POST', '/assignments', async (ctx) => {
     ...(fields.lessonId ? [{ sql: 'INSERT INTO assignment_lessons (assignment_id, lesson_id) VALUES (?, ?)', args: [id, fields.lessonId] }] : []),
     { sql: 'INSERT INTO assignment_goals (assignment_id, goal, target, test_id) VALUES (?, ?, ?, ?)', args: [id, fields.goal, fields.target, fields.testId] },
     ...(built ? [{ sql: 'INSERT INTO ranked_tests (assignment_id, event, minutes, questions) VALUES (?, ?, ?, ?)', args: [id, built.event, built.minutes, JSON.stringify(built.refs)] }] : []),
+    ...(mixed ? [{ sql: 'INSERT INTO assignment_question_sets (assignment_id, version, template, questions) VALUES (?, 1, ?, ?)', args: [id, fields.testId, JSON.stringify(mixed)] }] : []),
   ], 'write');
   return { status: 201, data: { assignment: teacherAssignment(await assignmentInCommunity(ctx, user, id), await communityProgress(ctx, user.community_id)) } };
 });
@@ -546,10 +573,31 @@ route('PATCH', '/assignments/:id', async (ctx) => {
   if ((RANKED_KIND[current.type] || RANKED_KIND[ctx.body.type]) && (changes('type') || changes('event')))
     throw new AppError(400, 'Ranked work keeps its event. Create a new ranked assignment instead.');
   // Validate type and lesson together so a checkpoint can never lose its lesson.
-  const typeBody = ['type', 'lessonId', 'event', 'testId', 'goal', 'target', 'minutes'].some((k) => k in ctx.body)
+  const typeBody = ['type', 'lessonId', 'event', 'testId', 'testIds', 'goal', 'target', 'minutes'].some((k) => k in ctx.body)
     ? { type: current.type, event: current.event, lessonId: current.lesson_id, testId: current.test_id, goal: current.goal ?? 'completion', target: current.target,
       minutes: current.ranked_minutes, ...ctx.body } : ctx.body;
-  const { lessonId, testId, goal, target, minutes, ...fields } = assignmentFields(typeBody, true);
+  const { lessonId, testId, testIds, goal, target, minutes, ...fields } = assignmentFields(typeBody, true);
+  // New source tests rebuild the questions. A practice test saves a new question set, so earlier
+  // attempts keep theirs; a ranked test can change only until a student starts it.
+  const rebuild = [], type = fields.type ?? current.type, id = ctx.params.id;
+  if (testIds && !sameIds(testIds, sourceIds(current))) {
+    if (type === 'Practice test') {
+      const tests = testIds.map((t) => getPracticeTest(t));
+      const old = testIds.length === 1 && one(await ctx.db.execute({ sql: 'SELECT 1 AS x FROM assignment_question_sets WHERE assignment_id = ? AND template = ? LIMIT 1', args: [id, testIds[0]] }));
+      if (testIds.length > 1 || old) {
+        const last = one(await ctx.db.execute({ sql: 'SELECT MAX(version) AS v FROM assignment_question_sets WHERE assignment_id = ?', args: [id] }));
+        const pairs = testIds.length > 1 ? mixQuestions(tests, id + ':' + Date.now()) : tests[0].questions.map((_, i) => [tests[0].id, i]);
+        rebuild.push({ sql: 'INSERT INTO assignment_question_sets (assignment_id, version, template, questions) VALUES (?, ?, ?, ?)',
+          args: [id, Number(last?.v ?? 0) + 1, tests[0].id, JSON.stringify(pairs)] });
+      }
+    } else if (type === 'Ranked test') {
+      const started = Number(one(await ctx.db.execute({ sql: 'SELECT COUNT(*) AS n FROM ranked_attempts WHERE assignment_id = ?', args: [id] })).n);
+      if (started) throw new AppError(409, 'A student has already started this ranked test, so the tests its questions come from are locked.');
+      const built = buildRankedTest(current.event, id + ':' + Date.now(), testIds);
+      rebuild.push({ sql: 'UPDATE ranked_tests SET questions = ?, minutes = ? WHERE assignment_id = ? AND NOT EXISTS (SELECT 1 FROM ranked_attempts WHERE assignment_id = ?)',
+        args: [JSON.stringify(built.refs), built.minutes, id, id] });
+    }
+  }
   // A ranked upload's new time limit applies to sessions started after the change.
   const timeLimit = RANKED_KIND[current.type] === 'upload' && 'minutes' in ctx.body && minutes !== undefined
     ? [{ sql: 'UPDATE ranked_tests SET minutes = ? WHERE assignment_id = ?', args: [minutes, ctx.params.id] }] : [];
@@ -567,7 +615,7 @@ route('PATCH', '/assignments/:id', async (ctx) => {
       ON CONFLICT(assignment_id) DO UPDATE SET goal = excluded.goal, target = excluded.target, test_id = excluded.test_id`,
     args: [ctx.params.id, goal, target, testId ?? null],
   });
-  statements.push(...timeLimit);
+  statements.push(...timeLimit, ...rebuild);
   if (statements.length) await ctx.db.batch(statements, 'write');
   return { assignment: teacherAssignment(await assignmentInCommunity(ctx, user, ctx.params.id), await communityProgress(ctx, user.community_id)) };
 });

@@ -26,12 +26,21 @@ function shuffle(list, rand) {
 
 export const hasRankedTest = (event) => practiceTests(event).some((t) => getPracticeTest(t.id));
 
-// Picks questions topic by topic from every practice test for the event. Returns the
-// question references ([testId, index]) to store with the assignment.
-export function buildRankedTest(event, seed) {
-  const tests = practiceTests(event).map((t) => getPracticeTest(t.id)).filter(Boolean);
-  if (!tests.length) return null;
-  const template = tests[0], rand = seeded(seed);
+// The practice tests a teacher chose for an event, in the event's order. No choice means all of them.
+// Returns null when the choice is empty or names a test outside the event.
+export function sourceTests(event, ids) {
+  const all = practiceTests(event).map((t) => getPracticeTest(t.id)).filter(Boolean);
+  if (ids === undefined || ids === null) return all;
+  if (!Array.isArray(ids) || !ids.length || ids.some((id) => typeof id !== 'string')) return null;
+  const wanted = new Set(ids), picked = all.filter((t) => wanted.has(t.id));
+  return picked.length === wanted.size ? picked : null;
+}
+
+// Picks questions topic by topic from the chosen tests, matching the first test's length and topic
+// weights. A topic short of questions is made up from the rest of the chosen tests' questions.
+// Returns [testId, index] pairs in a mixed order.
+export function mixQuestions(tests, seed) {
+  const template = tests[0], rand = typeof seed === 'function' ? seed : seeded(seed);
   const need = new Map();
   for (const q of template.questions) need.set(q.topic, (need.get(q.topic) || 0) + 1);
   const pool = new Map();
@@ -39,10 +48,25 @@ export function buildRankedTest(event, seed) {
     if (!pool.has(q.topic)) pool.set(q.topic, []);
     pool.get(q.topic).push([t.id, i]);
   });
-  const picked = [];
-  for (const [topic, count] of need) picked.push(...shuffle(pool.get(topic) || [], rand).slice(0, count));
+  const picked = [], left = [];
+  for (const [topic, list] of pool) {
+    const mixed = shuffle(list, rand), count = need.get(topic) || 0;
+    picked.push(...mixed.slice(0, count));
+    left.push(...mixed.slice(count));
+  }
+  picked.push(...shuffle(left, rand).slice(0, Math.max(0, template.questions.length - picked.length)));
+  return shuffle(picked, rand);
+}
+
+// Builds a ranked test from the event's practice tests, or only the ones the teacher chose (ids).
+// Returns the question references ([testId, index, optionOrder]) to store with the assignment.
+export function buildRankedTest(event, seed, ids) {
+  const tests = sourceTests(event, ids);
+  if (!tests?.length) return null;
+  const template = tests[0], rand = seeded(seed);
+  const picked = mixQuestions(tests, rand);
   // Multiple-choice options get a new order, so "the answer was C" from a practice test does not carry over.
-  const refs = shuffle(picked, rand).map(([id, i]) => {
+  const refs = picked.map(([id, i]) => {
     const q = getPracticeTest(id).questions[i];
     if (q.input) return [id, i];
     const order = q.options.map((_, j) => j);
